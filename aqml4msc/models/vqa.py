@@ -4,7 +4,7 @@ import numpy as np
 import pennylane as qml
 import torch
 from pennylane.devices import Device
-from pennylane.qnn import TorchLayer
+from pennylane.qnn.torch import TorchLayer
 from qmetric.converters import PennylaneToQASM3
 
 
@@ -17,22 +17,33 @@ def ansatz_to_torch(
     if weight_shapes is None:
 
         @qml.qnode(dev)
-        def probe_circuit(inputs, weights) -> list[qml.measurements.ExpectationMP]:  # type: ignore
+        def probe_circuit(
+            inputs, weights
+        ) -> list[qml.measurements.ExpectationMP]:  # type: ignore
             ansatz(np.array(inputs), np.array(weights))
-            return [qml.expval(qml.PauliZ(wires=i)) for i in range(n_qubits_measured)]
+            return [
+                qml.expval(qml.PauliZ(wires=i))
+                for i in range(n_qubits_measured)
+            ]
 
-        weight_shapes = PennylaneToQASM3.probe_inputs_and_weight_shapes(probe_circuit)
+        weight_shapes = PennylaneToQASM3.probe_inputs_and_weight_shapes(
+            probe_circuit
+        )
         weight_shapes.pop("inputs")
 
     @qml.qnode(dev)
     def circuit(inputs, weights) -> list[qml.measurements.ExpectationMP]:  # type: ignore
         ansatz(torch.as_tensor(inputs), torch.as_tensor(weights))
-        return [qml.expval(qml.PauliZ(wires=i)) for i in range(n_qubits_measured)]
+        return [
+            qml.expval(qml.PauliZ(wires=i)) for i in range(n_qubits_measured)
+        ]
 
     return TorchLayer(circuit, weight_shapes)  # type: ignore
 
 
-def quantum_linear(torch_layer: TorchLayer, n_qubits_measured: int, num_output: int):
+def quantum_linear(
+    torch_layer: TorchLayer, n_qubits_measured: int, num_output: int
+):
     return torch.nn.Sequential(
         torch_layer,  # type: ignore
         torch.nn.ReLU(),
@@ -68,7 +79,7 @@ class VQAAnsatzLinear(ConcatVQAFusion):
         dev: Device,
         n_qubits_measured: int,
         num_classes: int,
-        ansatz: Callable | None = None,
+        ansatz: Callable,
         weight_shapes: dict[str, tuple[int, ...]] | None = None,
     ):
         super().__init__()
@@ -76,7 +87,9 @@ class VQAAnsatzLinear(ConcatVQAFusion):
         self.torch_layer = ansatz_to_torch(
             ansatz, dev, n_qubits_measured, weight_shapes
         )
-        self.network = quantum_linear(self.torch_layer, n_qubits_measured, num_classes)
+        self.network = quantum_linear(
+            self.torch_layer, n_qubits_measured, num_classes
+        )
 
 
 # --- ANSATZE ---
@@ -147,13 +160,17 @@ class VQAAmplStrongProbs(ConcatVQAFusion):
 
 class VQAAmplStrongProbs_Bilinear_Pool(ConcatVQAFusion):
     def __init__(
-        self, dev: Device, num_classes: int, n_qubits: list[int], feat_sizes: list[int]
+        self,
+        dev: Device,
+        num_classes: int,
+        n_qubits: list[int],
+        feat_sizes: list[int],
     ):
         super().__init__()
         ansatz = ansatz_amplitude_seperate_strongly(n_qubits, feat_sizes)
         weight_shapes = {"weights": (1, sum(n_qubits), 3)}
 
-        @qml.transforms.broadcast_expand
+        @qml.transforms.broadcast_expand  # pyright: ignore[reportAttributeAccessIssue]
         @qml.qnode(dev)
         def circuit(inputs, weights):  # type: ignore
             ansatz(torch.as_tensor(inputs), torch.as_tensor(weights))
