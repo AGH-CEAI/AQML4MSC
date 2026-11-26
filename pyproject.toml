@@ -7,6 +7,7 @@ requires-python = ">=3.13"
 dependencies = [
     "aqmlator",
     "boto3>=1.42.23",
+    "iqm-client>=37.0.0",
     "lightning>=2.6.0",
     "matplotlib>=3.10.8",
     "mlflow==3.8.1",
