@@ -5,6 +5,8 @@ import pennylane as qml
 import torch
 from pennylane.devices import Device
 from pennylane.qnn.torch import TorchLayer
+from qiskit import QuantumCircuit
+from qiskit.circuit import ParameterVector
 from qmetric.converters import PennylaneToQASM3
 
 
@@ -179,3 +181,45 @@ class VQAAmplStrongProbs_Bilinear_Pool(ConcatVQAFusion):
         self.network = quantum_linear(
             TorchLayer(circuit, weight_shapes), 2 ** sum(n_qubits), num_classes
         )
+
+
+# --- Qiskit ---
+class QiskitNoisyTorchLayerProbs(torch.nn.Module):
+    def __init__(
+        self,
+        qc: QuantumCircuit,
+        input_params: ParameterVector,
+        backend,
+        config,
+    ):
+        super().__init__()
+        self.qc = qc
+        self.backend = backend
+        self.params = input_params
+        self.config = config
+
+    def forward(self, features: list[torch.Tensor]):
+        x = torch.cat(features, dim=-1)
+        is_1d = x.ndim == 1
+        if is_1d:
+            x = x.unsqueeze(0)
+
+        circuits = [
+            self.qc.assign_parameters({self.params: sample})
+            for sample in x.detach().cpu().numpy()
+        ]
+        result = self.backend.run(circuits, shots=self.shots).result()
+
+        probs_batch = []
+        n_states = 2 ** self.config["model_params"]["n_qubits"]
+
+        for i in range(len(circuits)):
+            counts = result.get_counts(i)
+            probs = [0.0] * n_states
+            for bitstring, count in counts.items():
+                idx = int(bitstring[::-1], 2)
+                probs[idx] = count / self.shots
+            probs_batch.append(probs)
+
+        out = torch.tensor(probs_batch, dtype=x.dtype, device=x.device)
+        return out.squeeze(0) if is_1d else out
