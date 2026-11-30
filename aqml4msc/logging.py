@@ -80,7 +80,9 @@ def create_mlflow_experiment(exp_name: str) -> None:
     }
 
     mlflow.create_experiment(
-        name=exp_name, tags=tags, artifact_location=os.environ["MLFLOW_ARTIFACTS_ROOT"]
+        name=exp_name,
+        tags=tags,
+        artifact_location=os.environ["MLFLOW_ARTIFACTS_ROOT"],
     )
 
 
@@ -102,9 +104,13 @@ def log_params(params: Dict[str, Any]) -> None:
 
 def log_nested_params(params: Dict[str, Any]) -> None:
     # Remove duplicate, if they happend to
-    for k in mlflow.get_run(mlflow.active_run().info.run_id).data.params.keys():  # type: ignore
+    for k in mlflow.get_run(
+        mlflow.active_run().info.run_id
+    ).data.params.keys():  # type: ignore
         if k in params.keys():
-            logging.warning(f"Parameter {k} already logged, skipping duplicate.")
+            logging.warning(
+                f"Parameter {k} already logged, skipping duplicate."
+            )
             params.pop(k)
 
     mlflow.log_params(params)
@@ -145,7 +151,9 @@ def log_model(
     dataset: BaseDataset,
     model_name: str = "model",
 ) -> None:
-    signature = infer_signature(dataset.val_data, trainer.predict(model, dataset))
+    signature = infer_signature(
+        dataset.val_data, trainer.predict(model, dataset)
+    )
     trainer.log_model(model=model, model_name=model_name, signature=signature)
 
 
@@ -160,12 +168,18 @@ def log_all_run_metrics(
     model_name: str,
     ansatz: Callable | None = None,
 ) -> list:
-    metrics.append(compute_classification_metrics(y_true=true_labels, y_pred=preds))
+    metrics.append(
+        compute_classification_metrics(y_true=true_labels, y_pred=preds)
+    )
 
     if ansatz is not None:
         metrics[-1].update(
             compute_qc_metrics(qml.QNode(ansatz, device=classifier.model.dev))
         )
+    trainable_params = sum(
+        p.numel() for p in model.parameters() if p.requires_grad
+    )
+    metrics[-1].update({"trainable_params": trainable_params})
     log_metrics(metrics[fold - 1])
     try:
         log_classification_report(y_true=true_labels, y_pred=preds)

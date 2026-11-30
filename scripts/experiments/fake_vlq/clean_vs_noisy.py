@@ -31,7 +31,7 @@ def manual_quantum_multimodal_1():
     }
 
     trainer_params = {
-        "max_epochs": 3,
+        "max_epochs": 300,
         "enable_checkpointing": False,
         "enable_progress_bar": True,
         "num_sanity_val_steps": 0,
