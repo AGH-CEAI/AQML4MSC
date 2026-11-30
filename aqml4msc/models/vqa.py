@@ -35,7 +35,7 @@ def ansatz_to_torch(
 
     @qml.qnode(dev)
     def circuit(inputs, weights) -> list[qml.measurements.ExpectationMP]:  # type: ignore
-        ansatz(torch.as_tensor(inputs), torch.as_tensor(weights))
+        ansatz(inputs, weights)
         return [
             qml.expval(qml.PauliZ(wires=i)) for i in range(n_qubits_measured)
         ]
@@ -198,8 +198,8 @@ class QiskitNoisyTorchLayerProbs(torch.nn.Module):
         self.params = input_params
         self.config = config
 
-    def forward(self, features: list[torch.Tensor]):
-        x = torch.cat(features, dim=-1)
+    def forward(self, features: torch.Tensor):
+        x = features
         is_1d = x.ndim == 1
         if is_1d:
             x = x.unsqueeze(0)
@@ -208,8 +208,10 @@ class QiskitNoisyTorchLayerProbs(torch.nn.Module):
             self.qc.assign_parameters({self.params: sample})
             for sample in x.detach().cpu().numpy()
         ]
-        result = self.backend.run(circuits, shots=self.shots).result()
-
+        result = self.backend.run(
+            circuits, shots=self.config["model_params"]["n_shots"]
+        ).result()
+        print(result.results[0].metadata.get("noise"))
         probs_batch = []
         n_states = 2 ** self.config["model_params"]["n_qubits"]
 
@@ -218,7 +220,7 @@ class QiskitNoisyTorchLayerProbs(torch.nn.Module):
             probs = [0.0] * n_states
             for bitstring, count in counts.items():
                 idx = int(bitstring[::-1], 2)
-                probs[idx] = count / self.shots
+                probs[idx] = count / self.config["model_params"]["n_shots"]
             probs_batch.append(probs)
 
         out = torch.tensor(probs_batch, dtype=x.dtype, device=x.device)

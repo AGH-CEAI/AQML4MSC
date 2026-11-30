@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import Any, Callable, Tuple
 
 import pytorch_lightning as pl
@@ -10,7 +11,7 @@ class BaseMLPModel(pl.LightningModule):
     def __init__(
         self,
         model_params: dict,
-        extractor_factories: list[Callable[[], torch.nn.Module]],
+        extractor_factories: Sequence[Callable[[], torch.nn.Module]],
         fusion_factory: Callable[[], torch.nn.Module],
     ):
         super().__init__()
@@ -46,7 +47,9 @@ class BaseMLPModel(pl.LightningModule):
                 f"Expected {len(self.extractors)} sources, but got {len(sources)}"
             )
         # Pass each source through its respective extractor
-        features = [extractor(src) for extractor, src in zip(self.extractors, sources)]
+        features = [
+            extractor(src) for extractor, src in zip(self.extractors, sources)
+        ]
         # Fusion model needs fusion logic implemented in its forward method
         return self.fusion(features)
 
@@ -58,7 +61,9 @@ class BaseMLPModel(pl.LightningModule):
         preds = torch.argmax(logits, dim=1)
 
         # log loss
-        self.log("train_loss", loss, on_step=False, on_epoch=True, prog_bar=True)
+        self.log(
+            "train_loss", loss, on_step=False, on_epoch=True, prog_bar=True
+        )
 
         # log metrics (handles update/compute internally)
         self.train_metrics.update(preds, labels)
@@ -86,7 +91,9 @@ class BaseMLPModel(pl.LightningModule):
             prog_bar=True,
         )
 
-    def predict_step(self, batch: Tuple[Any, ...], batch_idx: int) -> torch.Tensor:
+    def predict_step(
+        self, batch: Tuple[Any, ...], batch_idx: int
+    ) -> torch.Tensor:
         logits = self(*batch)
         return torch.argmax(logits, dim=1)
 

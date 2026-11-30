@@ -43,6 +43,12 @@ def torchlayer_to_qiskit(
         tape, stopping_condition=lambda op: op.name in QISKIT_OPERATION_MAP
     )
 
+    for op in decomposed_tape.operations:
+        op.data = tuple(
+            p.detach().cpu().item() if isinstance(p, torch.Tensor) else p
+            for p in op.data
+        )
+
     return circuit_to_qiskit(
         decomposed_tape,
         register_size=n_qubits,
@@ -57,7 +63,9 @@ def torch_pennylane_to_iqm_torch_qiskit(
     if isinstance(hybrid_model.fusion, ConcatVQAFusion):
         if isinstance(hybrid_model.fusion.network, qml.qnn.torch.TorchLayer):
             torch_layer = hybrid_model.fusion.network
-            input_params = ParameterVector("x", config["n_fusion_params"])
+            input_params = ParameterVector(
+                name="x", length=config["model_params"]["n_qubits"]
+            )
             q_circuit = torchlayer_to_qiskit(
                 torch_layer=torch_layer,
                 params=input_params,
