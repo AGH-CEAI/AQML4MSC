@@ -14,14 +14,42 @@
 """Fake backend for IQM's 24-qubit VLQ architecture."""
 
 from iqm.iqm_client import StaticQuantumArchitecture
-from iqm.qiskit_iqm.fake_backends.iqm_fake_backend import IQMErrorProfile, IQMFakeBackend
+from iqm.qiskit_iqm.fake_backends.iqm_fake_backend import (
+    IQMErrorProfile,
+    IQMFakeBackend,
+)
 
 
 def FakeVLQ() -> IQMFakeBackend:
     """Return IQMFakeBackend instance representing IQM's VLQ architecture."""
     architecture = StaticQuantumArchitecture(
         dut_label="FakeVLQ",
-        qubits=["QB1", "QB2", "QB3", "QB4", "QB5", "QB6", "QB7", "QB8", "QB9", "QB10", "QB11", "QB12", "QB13", "QB14", "QB15", "QB16", "QB17", "QB18", "QB19", "QB20", "QB21", "QB22", "QB23", "QB24"],
+        qubits=[
+            "QB1",
+            "QB2",
+            "QB3",
+            "QB4",
+            "QB5",
+            "QB6",
+            "QB7",
+            "QB8",
+            "QB9",
+            "QB10",
+            "QB11",
+            "QB12",
+            "QB13",
+            "QB14",
+            "QB15",
+            "QB16",
+            "QB17",
+            "QB18",
+            "QB19",
+            "QB20",
+            "QB21",
+            "QB22",
+            "QB23",
+            "QB24",
+        ],
         computational_resonators=["CR1"],
         connectivity=[
             ("CR1", "QB1"),
@@ -76,7 +104,7 @@ def FakeVLQ() -> IQMFakeBackend:
             "QB21": 40000.0,
             "QB22": 40000.0,
             "QB23": 40000.0,
-            "QB24": 40000.0,            
+            "QB24": 40000.0,
         },
         t2s={
             "CR1": 20000.0,

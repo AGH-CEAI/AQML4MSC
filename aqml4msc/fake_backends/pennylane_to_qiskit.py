@@ -60,27 +60,32 @@ def torchlayer_to_qiskit(
 def torch_pennylane_to_iqm_torch_qiskit(
     hybrid_model: BaseMLPModel, backend, config: dict
 ) -> BaseMLPModel:
+    def _convert_layer(torch_layer: qml.qnn.torch.TorchLayer):
+        input_params = ParameterVector(
+            name="x", length=config["model_params"]["n_qubits"]
+        )
+        q_circuit = torchlayer_to_qiskit(
+            torch_layer=torch_layer,
+            params=input_params,
+        )
+        iqm_qc = transpile_to_IQM(q_circuit, backend)
+        return QiskitNoisyTorchLayerProbs(
+            iqm_qc, input_params, backend, config
+        )
+
     if isinstance(hybrid_model.fusion, ConcatVQAFusion):
         if isinstance(hybrid_model.fusion.network, qml.qnn.torch.TorchLayer):
-            torch_layer = hybrid_model.fusion.network
-            input_params = ParameterVector(
-                name="x", length=config["model_params"]["n_qubits"]
-            )
-            q_circuit = torchlayer_to_qiskit(
-                torch_layer=torch_layer,
-                params=input_params,
-            )
-            iqm_qc = transpile_to_IQM(q_circuit, backend)
-            hybrid_model.fusion.network = QiskitNoisyTorchLayerProbs(
-                iqm_qc, input_params, backend, config
+            hybrid_model.fusion.network = _convert_layer(
+                hybrid_model.fusion.network
             )
         elif isinstance(hybrid_model.fusion.network, torch.nn.Sequential):
             for i, layer in enumerate(hybrid_model.fusion.network):
                 if isinstance(layer, qml.qnn.torch.TorchLayer):
-                    pass
-                    # hybrid_model.fusion.network[i] =
+                    hybrid_model.fusion.network[i] = _convert_layer(layer)
         else:
-            raise ValueError()
+            raise ValueError(
+                f"Wrong type of fusion network: {type(hybrid_model.fusion.network)}"
+            )
 
     return hybrid_model
 

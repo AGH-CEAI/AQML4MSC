@@ -132,8 +132,8 @@ class NoisyClassificationPipeline:
                         hybrid_model=model, backend=FakeVLQ(), config=params
                     )
 
-                    training.predict(model, dataset)
-                    noisy_preds = dataset.decode_labels(preds_encoded)
+                    noisy_preds_encoded = training.predict(model, dataset)
+                    noisy_preds = dataset.decode_labels(noisy_preds_encoded)
                     noisy_metrics = {
                         "noisy_accuracy": accuracy_score(
                             true_labels[-1], noisy_preds

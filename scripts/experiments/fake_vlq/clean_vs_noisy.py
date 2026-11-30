@@ -7,7 +7,12 @@ from torch import nn
 from aqml4msc.datasets.seeds import SeedsDataset
 from aqml4msc.logging import setup_mlflow
 from aqml4msc.models.base_mlp_model import BaseMLPModel
-from aqml4msc.models.vqa import VQAAnsatz, VQAAnsatzLinear, ansatz_angle_basic
+from aqml4msc.models.vqa import (
+    VQAAngleBasicProbs,
+    VQAAnsatz,
+    VQAAnsatzLinear,
+    ansatz_angle_basic,
+)
 from aqml4msc.pipeline import (
     ClassificationPipeline,
     NoisyClassificationPipeline,
@@ -26,7 +31,7 @@ def manual_quantum_multimodal_1():
     }
 
     trainer_params = {
-        "max_epochs": 300,
+        "max_epochs": 3,
         "enable_checkpointing": False,
         "enable_progress_bar": True,
         "num_sanity_val_steps": 0,
@@ -55,11 +60,10 @@ def manual_quantum_multimodal_1():
         nn.Identity,
     ]
     fusion_factory = partial(
-        VQAAnsatz,
+        VQAAngleBasicProbs,
         dev=qml.device("default.qubit", wires=model_params["n_qubits"]),
-        ansatz=ansatz_angle_basic(model_params["n_qubits"]),
         num_classes=model_params["num_classes"],
-        weight_shapes={"weights": (1, model_params["n_qubits"])},
+        n_qubits=model_params["n_qubits"],
     )
     main_model_factory = partial(
         BaseMLPModel,

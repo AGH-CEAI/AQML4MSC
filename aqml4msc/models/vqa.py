@@ -160,6 +160,22 @@ class VQAAmplStrongProbs(ConcatVQAFusion):
         )
 
 
+class VQAAngleBasicProbs(ConcatVQAFusion):
+    def __init__(self, dev: Device, num_classes: int, n_qubits: int):
+        super().__init__()
+        ansatz = ansatz_angle_basic(n_qubits)
+        weight_shapes = {"weights": (1, n_qubits)}
+
+        @qml.qnode(dev)
+        def circuit(inputs, weights):  # type: ignore
+            ansatz(inputs, weights)
+            return qml.probs(wires=range(n_qubits))
+
+        self.network = quantum_linear(
+            TorchLayer(circuit, weight_shapes), 2**n_qubits, num_classes
+        )
+
+
 class VQAAmplStrongProbs_Bilinear_Pool(ConcatVQAFusion):
     def __init__(
         self,
@@ -211,7 +227,7 @@ class QiskitNoisyTorchLayerProbs(torch.nn.Module):
         result = self.backend.run(
             circuits, shots=self.config["model_params"]["n_shots"]
         ).result()
-        print(result.results[0].metadata.get("noise"))
+
         probs_batch = []
         n_states = 2 ** self.config["model_params"]["n_qubits"]
 
@@ -222,6 +238,5 @@ class QiskitNoisyTorchLayerProbs(torch.nn.Module):
                 idx = int(bitstring[::-1], 2)
                 probs[idx] = count / self.config["model_params"]["n_shots"]
             probs_batch.append(probs)
-
         out = torch.tensor(probs_batch, dtype=x.dtype, device=x.device)
         return out.squeeze(0) if is_1d else out
