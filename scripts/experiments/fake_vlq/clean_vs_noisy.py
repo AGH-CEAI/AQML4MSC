@@ -7,16 +7,8 @@ from torch import nn
 from aqml4msc.datasets.seeds import SeedsDataset
 from aqml4msc.logging import setup_mlflow
 from aqml4msc.models.base_mlp_model import BaseMLPModel
-from aqml4msc.models.vqa import (
-    VQAAngleBasicProbs,
-    VQAAnsatz,
-    VQAAnsatzLinear,
-    ansatz_angle_basic,
-)
-from aqml4msc.pipeline import (
-    ClassificationPipeline,
-    NoisyClassificationPipeline,
-)
+from aqml4msc.models.vqa import VQAAngleBasicProbs
+from aqml4msc.pipeline import NoisyClassificationPipeline
 from aqml4msc.training.mlp_training import MLPTraining
 
 
